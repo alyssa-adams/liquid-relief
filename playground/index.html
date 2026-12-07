@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief Playground</title>
+<style>
+  :root {
+    --bg: #0a0a0b; --panel: #121214; --line: #26262a; --text: #d9d6d0; --dim: #8d8a85;
+    --accent: #d6c7b0; --track: #2a2a2f; --btn: #1c1c20; --btn-hover: #26262b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  .app { display: flex; height: 100%; }
+  .panel { width: 350px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line);
+    padding: 14px 16px 40px; }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px; min-width: 0; }
+  .phone { position: relative; height: calc(100vh - 78px); aspect-ratio: 1179 / 2556; border-radius: 6.5% / 3%;
+    overflow: hidden; background: #000; box-shadow: 0 0 0 1px #2c2c30, 0 20px 60px rgba(0,0,0,.6); }
+  .phone canvas { width: 100%; height: 100%; display: block; }
+  .phone svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .transport { display: flex; align-items: center; gap: 10px; width: min(560px, 100%); }
+  .transport input { flex: 1; }
+  .transport output { width: 64px; text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; letter-spacing: .02em; }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 12px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0 4px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--accent); padding: 4px 0 8px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸ "; color: var(--dim); }
+  details[open] summary::before { content: "▾ "; }
+  .row { display: grid; grid-template-columns: 104px 1fr 50px; align-items: center; gap: 8px; margin: 5px 0; }
+  .row label { color: var(--dim); }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 100%; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px;
+    background: none; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: none; border-radius: 4px; }
+  select { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 6px;
+    padding: 4px 6px; width: 100%; }
+  .ramp { display: grid; grid-template-columns: 22px repeat(5, 1fr); gap: 4px; align-items: center; margin: 6px 0; }
+  .ramp span { color: var(--dim); font-weight: 600; }
+  .ramp-caption { display: flex; justify-content: space-between; color: var(--dim); font-size: 11px; margin: -2px 0 6px 26px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 10px; }
+  button { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 9px; cursor: pointer; }
+  button:hover { background: var(--btn-hover); }
+  button.on { border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; }
+  .label { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-top: 8px; }
+  .hint { color: var(--dim); font-size: 12px; margin: 6px 0; }
+  #anim-note:empty { display: none; }
+  #anim-note { color: #e0b070; }
+  textarea { width: 100%; height: 90px; background: #0d0d0f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; font: 11px/1.35 ui-monospace, Menlo, monospace; padding: 6px; resize: vertical; }
+  .status { color: var(--dim); font-size: 12px; min-height: 18px; margin-top: 8px; }
+  .saverow { display: flex; gap: 6px; margin: 2px 0 10px; }
+  .saverow input { flex: 1; min-width: 0; background: #0d0d0f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; font: inherit; }
+  #mylooks:empty::after { content: "none yet"; color: var(--dim); font-size: 12px; }
+  #gen { border-top: none; padding-top: 0; }
+  .msg { max-width: 420px; color: var(--dim); text-align: center; }
+  .msg code { color: var(--text); }
+  @media (max-width: 760px) {
+    .app { flex-direction: column-reverse; height: auto; }
+    .panel { width: 100%; border-right: none; border-top: 1px solid var(--line); }
+    .stage { padding: 16px; }
+    .phone { height: auto; width: 100%; max-width: 420px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <h1>Relief playground</h1>
+    <div class="sub" id="quality">loading…</div>
+
+    <div class="label">Shape</div>
+    <div class="chips" id="shapes"></div>
+    <details id="gen">
+      <summary>New shape</summary>
+      <div id="knobs"></div>
+      <div class="actions">
+        <button class="primary" id="generate">Generate new shape</button>
+        <button id="knobs-from">Use this shape's settings</button>
+        <button id="knobs-reset">Defaults</button>
+      </div>
+      <div class="status" id="gen-status"></div>
+    </details>
+    <div class="label">Start from a look</div>
+    <div class="chips" id="looks"></div>
+    <div class="label">Your looks</div>
+    <div class="chips" id="mylooks"></div>
+    <div class="saverow">
+      <input id="look-name" type="text" maxlength="40" placeholder="Name this look">
+      <button id="save-look">Save look</button>
+      <button id="del-look" hidden>Delete</button>
+    </div>
+
+    <div id="controls"></div>
+
+    <details id="animate" open>
+      <summary>Animate</summary>
+      <div class="chips">
+        <button id="anim-on">Animation off</button>
+      </div>
+      <div class="label">Motion style</div>
+      <div class="chips" id="motions"></div>
+      <div class="row"><label>Motion</label>
+        <select id="anim-ending">
+          <option value="into">swirl into the still</option>
+          <option value="back">out and back</option>
+        </select><output></output></div>
+      <div class="row"><label>Speed</label>
+        <select id="anim-curve">
+          <option value="settle">settles to a stop</option>
+          <option value="smooth">slow start and stop</option>
+          <option value="steady">steady</option>
+        </select><output></output></div>
+      <div class="row"><label>Morph from look</label><select id="anim-morph"></select><output></output></div>
+      <div id="anim-sliders"></div>
+      <div class="hint">Swirl travel: how far back along the swirl the clip starts. Positive starts looser and winds up
+        into the still; negative starts tighter and relaxes into it. The last frame is exactly the still, so the Lock
+        Screen settles into your Home Screen picture with no jump.</div>
+      <div class="hint" id="anim-note"></div>
+      <div class="actions">
+        <button class="primary" id="save-video">Save video (MP4)</button>
+      </div>
+    </details>
+
+    <div class="label">Preview</div>
+    <div class="chips">
+      <button id="ov-none" class="on">Plain</button>
+      <button id="ov-lock">Lock Screen</button>
+      <button id="ov-home">Home Screen</button>
+      <button id="sharp">Sharp preview</button>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="save">Save still PNG (1179 × 2556)</button>
+      <button id="copy">Copy settings</button>
+      <button id="reset">Reset look</button>
+    </div>
+    <details>
+      <summary>Load settings</summary>
+      <textarea id="paste" placeholder="Paste settings JSON here"></textarea>
+      <div class="actions"><button id="apply">Apply</button></div>
+    </details>
+    <div class="status" id="status"></div>
+  </aside>
+  <main class="stage">
+    <div class="phone" id="phone">
+      <canvas id="view"></canvas>
+      <svg id="overlay" viewBox="0 0 393 852" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="transport">
+      <button id="play">▶ Play</button>
+      <input type="range" id="scrub" min="0" max="1000" step="1" value="1000">
+      <output id="time">0.00 s</output>
+    </div>
+  </main>
+</div>
+
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec2 p;
+void main() { gl_Position = vec4(p, 0.0, 1.0); }
+</script>
+
+<!-- Animation step 1: carry each point of a coarse grid along the swirl's flow for `uTau` steps
+     (forward when positive, backward when negative). Output: how far it moved, in draft px. -->
+<script id="fs-flow" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler2D uFlow;     // (vx, vy) in draft px per step, one value every uStride px
+uniform ivec2 uGrid;
+uniform float uStride, uTau;
+out vec4 frag;
+
+vec2 vel(vec2 p) {
+  vec2 g = clamp(p / uStride, vec2(0.0), vec2(uGrid - 1));
+  ivec2 i0 = ivec2(floor(g));
+  ivec2 i1 = min(i0 + 1, uGrid - 1);
+  vec2 f = g - vec2(i0);
+  vec2 a = texelFetch(uFlow, i0, 0).rg, b = texelFetch(uFlow, ivec2(i1.x, i0.y), 0).rg;
+  vec2 c = texelFetch(uFlow, ivec2(i0.x, i1.y), 0).rg, d = texelFetch(uFlow, i1, 0).rg;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+  vec2 p0 = floor(gl_FragCoord.xy) * uStride;
+  vec2 p = p0;
+  float dir = uTau < 0.0 ? -1.0 : 1.0;
+  float n = abs(uTau);
+  int whole = int(floor(n));
+  for (int k = 0; k < 600; k++) {          // midpoint steps, as in relief.py's swirl
+    if (k >= whole) break;
+    vec2 v1 = dir * vel(p);
+    p += dir * vel(p + 0.5 * v1);
+  }
+  float fr = n - float(whole);
+  if (fr > 0.0) { vec2 v1 = dir * fr * vel(p); p += dir * fr * vel(p + 0.5 * v1); }
+  frag = vec4(p - p0, 0.0, 1.0);
+}
+</script>
+
+<!-- Animation step 2: the shape's maps as they were (or will be) at that moment: each texel
+     takes the still's values from where the flow carries it. -->
+<script id="fs-warp" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler2D uA, uB, uDisp;
+uniform ivec2 uDispSize;
+uniform int uRows, uCols;
+uniform float uS, uStride;
+layout(location = 0) out vec4 outA;
+layout(location = 1) out vec4 outB;
+
+int mirrorI(int t, int n) {
+  if (n <= 1) return 0;
+  int period = 2 * (n - 1);
+  t = abs(t) % period;
+  return t >= n ? period - t : t;
+}
+ivec2 at(ivec2 t) { return ivec2(mirrorI(t.x, uCols), mirrorI(t.y, uRows)); }
+float hgt(ivec2 t) { vec4 b = texelFetch(uB, t, 0); return floor(b.r * 255.0 + 0.5) * 256.0 + floor(b.g * 255.0 + 0.5); }
+vec2 disp(vec2 q) {
+  vec2 g = clamp(q / uStride, vec2(0.0), vec2(uDispSize - 1));
+  ivec2 i0 = ivec2(floor(g));
+  ivec2 i1 = min(i0 + 1, uDispSize - 1);
+  vec2 f = g - vec2(i0);
+  vec2 a = texelFetch(uDisp, i0, 0).rg, b = texelFetch(uDisp, ivec2(i1.x, i0.y), 0).rg;
+  vec2 c = texelFetch(uDisp, ivec2(i0.x, i1.y), 0).rg, d = texelFetch(uDisp, i1, 0).rg;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+  vec2 q = floor(gl_FragCoord.xy);                 // this texel, in map px
+  vec2 y = q + disp(q / uS) * uS;                  // where its material is in the still
+  vec2 fl = floor(y), f = y - fl;
+  ivec2 i0 = ivec2(fl);
+  ivec2 t00 = at(i0), t10 = at(i0 + ivec2(1, 0)), t01 = at(i0 + ivec2(0, 1)), t11 = at(i0 + ivec2(1, 1));
+  vec3 a = mix(mix(texelFetch(uA, t00, 0).rgb, texelFetch(uA, t10, 0).rgb, f.x),
+               mix(texelFetch(uA, t01, 0).rgb, texelFetch(uA, t11, 0).rgb, f.x), f.y);
+  float h = mix(mix(hgt(t00), hgt(t10), f.x), mix(hgt(t01), hgt(t11), f.x), f.y);
+  float ao = mix(mix(texelFetch(uB, t00, 0).b, texelFetch(uB, t10, 0).b, f.x),
+                 mix(texelFetch(uB, t01, 0).b, texelFetch(uB, t11, 0).b, f.x), f.y);
+  float qh = floor(h + 0.5);
+  float hi = floor(qh / 256.0);
+  outA = vec4(a, 1.0);
+  outB = vec4(hi / 255.0, (qh - hi * 256.0) / 255.0, ao, 1.0);
+}
+</script>
+
+<!-- The 3D relief (unchanged: it draws whichever maps it is given) -->
+<script id="fs-relief" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+// a: brightness, hue (raw/8 + .5), mass.  b: height high byte, low byte, ambient occlusion.
+uniform highp sampler2D uA, uB;
+uniform int uRows, uCols, uN;
+uniform float uS, uHmax, uTilt, uY0;
+uniform vec2 uOut;
+uniform float uRelief, uAmbient, uDiffuse, uWrap, uSpec, uShine, uAO, uCliff, uLift, uGround;
+uniform float uHueBias, uHueSharp, uExposure, uBlack, uWhite, uGamma, uBottom;
+uniform vec3 uL, uH, uHighlight, uGroundTint;
+uniform vec3 uRampA[5];
+uniform vec3 uRampB[5];
+out vec4 frag;
+
+float hgt(int r, int c) {
+  r = clamp(r, 0, uRows - 1); c = clamp(c, 0, uCols - 1);
+  vec4 t = texelFetch(uB, ivec2(c, r), 0);
+  return (floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5)) * (uHmax * uRelief / 65535.0);
+}
+vec3 rampA(float t) { float x = clamp(t, 0.0, 1.0) * 4.0; int i = min(int(x), 3); return mix(uRampA[i], uRampA[i + 1], x - float(i)); }
+vec3 rampB(float t) { float x = clamp(t, 0.0, 1.0) * 4.0; int i = min(int(x), 3); return mix(uRampB[i], uRampB[i + 1], x - float(i)); }
+
+// Voxel-space drawing: the pixel at map row `my` shows the nearest terrain row whose
+// top (row position minus its height) reaches up to it. Walk from the furthest row
+// that could reach this pixel back toward it; the first that does is the one in front.
+vec3 shade(float mx, float my) {
+  int c = clamp(int(mx), 0, uCols - 1);
+  float hm = uHmax * uRelief;
+  int r0 = int(floor((my - uY0) / uTilt));
+  int rHi = min(uRows - 1, int(floor((my - uY0 + hm) / uTilt)));
+  int rLo = r0 < 0 ? 0 : min(r0, uRows - 1);
+  int r = -1; float top = 0.0;
+  for (int i = 0; i < 4096; i++) {
+    int rr = rHi - i;
+    if (rr < rLo) break;
+    float t = uY0 + float(rr) * uTilt - hgt(rr, c);
+    if (t <= my) { r = rr; top = t; break; }
+  }
+  if (r < 0) return vec3(0.0);
+
+  vec4 A = texelFetch(uA, ivec2(c, r), 0);
+  float bright = A.r, hueRaw = (A.g - 0.5) * 8.0, mass = A.b;
+  vec3 n = normalize(vec3(-(hgt(r, c + 1) - hgt(r, c - 1)) * 0.5, -(hgt(r + 1, c) - hgt(r - 1, c)) * 0.5, 1.0));
+  float ao = mix(1.0, 0.45 + 0.55 * texelFetch(uB, ivec2(c, r), 0).b, uAO);
+
+  float hue = 0.5 + 0.5 * tanh(uHueSharp * hueRaw + uHueBias);
+  float idx = clamp(bright + uLift * mass, 0.0, 1.0);
+  vec3 albedo = mix(rampA(idx), rampB(idx), hue);
+  albedo *= uGround + (1.0 - uGround) * mass;
+  albedo *= mix(uGroundTint, vec3(1.0), mass);
+
+  float diff = clamp((dot(n, uL) + uWrap) / (1.0 + uWrap), 0.0, 1.0);
+  float spec = pow(clamp(dot(n, uH), 0.0, 1.0), uShine);
+  vec3 lit = albedo * (uAmbient + uDiffuse * diff) * ao;
+  lit += uSpec * spec * ao * (0.2 + 0.8 * mass) * uHighlight * (0.75 + 0.25 * albedo);
+
+  float below = my - top;   // how far down a cliff streak this pixel is
+  float cl = sqrt(clamp((below - 2.0 * uTilt) / (90.0 * uS), 0.0, 1.0));
+  return lit * (1.0 - uCliff * cl);
+}
+
+void main() {
+  vec2 fc = vec2(gl_FragCoord.x, uOut.y - gl_FragCoord.y);
+  vec2 base = floor(fc);
+  float k = float(uCols) / uOut.x;          // map px per output px
+  vec3 acc = vec3(0.0);
+  for (int j = 0; j < 4; j++) {
+    if (j >= uN) break;
+    for (int i = 0; i < 4; i++) {
+      if (i >= uN) break;
+      vec2 sp = base + (vec2(i, j) + 0.5) / float(uN);
+      vec3 col = shade(sp.x * k, sp.y * k) * uExposure;
+      col = pow(clamp((col - uBlack) / max(uWhite - uBlack, 1e-3), 0.0, 1.0), vec3(uGamma));
+      col *= 1.0 - uBottom * smoothstep(0.85, 1.0, sp.y / uOut.y);
+      acc += col;
+    }
+  }
+  frag = vec4(acc / float(uN * uN), 1.0);
+}
+</script>
+
+<!-- Last step: optional colour shimmer on the finished frame -->
+<script id="fs-post" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform highp sampler2D uImg;
+uniform float uShimmer, uShimColour, uShimSize, uFrame, uScale;
+out vec4 frag;
+
+float hash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+void main() {
+  vec3 col = texelFetch(uImg, ivec2(gl_FragCoord.xy), 0).rgb;
+  if (uShimmer > 0.0) {
+    vec2 g = floor(gl_FragCoord.xy / max(uShimSize * uScale, 1.0));
+    vec3 n = vec3(hash(g + uFrame * 1.37), hash(g + uFrame * 2.11 + 31.0), hash(g + uFrame * 3.07 + 71.0)) - 0.5;
+    n = mix(vec3(n.x), n, uShimColour);
+    col += uShimmer * n * (0.25 + lum(col));
+  }
+  frag = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+</script>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const STORE = 'relief-playground-v1';
+const FPS = 30;
+const HOLD = 0.8;            // preview pauses this long on the still before playing again
+const params = new URLSearchParams(location.search);
+
+// Every slider: [key, label, min, max, step, section, log scale?]
+const SLIDERS = [
+  ['az', 'Direction', 0, 360, 1, 'Light'],
+  ['el', 'Height', 2, 89, 1, 'Light'],
+  ['diffuse', 'Strength', 0, 3, 0.01, 'Light'],
+  ['ambient', 'Fill', 0, 0.6, 0.005, 'Light'],
+  ['wrap', 'Softness', 0, 1.5, 0.01, 'Light'],
+  ['spec', 'Shine', 0, 5, 0.01, 'Gloss'],
+  ['shine', 'Tightness', 2, 200, 0, 'Gloss', true],
+  ['relief', 'Depth', 0.2, 2.5, 0.01, 'Relief'],
+  ['cliff', 'Streak shade', 0, 1, 0.01, 'Relief'],
+  ['ao', 'Crevice shade', 0, 2, 0.01, 'Relief'],
+  ['hueBias', 'Balance A↔B', -3, 3, 0.01, 'Colour'],
+  ['hueSharp', 'Mix sharpness', 0, 5, 0.01, 'Colour'],
+  ['lift', 'Mass bright', 0, 0.8, 0.01, 'Colour'],
+  ['ground', 'Ground bright', 0, 1.2, 0.01, 'Colour'],
+  ['exposure', 'Exposure', 0.3, 3, 0.01, 'Contrast'],
+  ['black', 'Black point', 0, 0.4, 0.005, 'Contrast'],
+  ['white', 'White point', 0.3, 1.5, 0.005, 'Contrast'],
+  ['gamma', 'Gamma', 0.4, 2.5, 0.01, 'Contrast'],
+  ['bottomDark', 'Bottom fade', 0, 1, 0.01, 'Contrast'],
+];
+const COLOURS = [['highlight', 'Highlight', 'Gloss'], ['groundTint', 'Ground tint', 'Colour']];
+const SECTIONS = ['Light', 'Gloss', 'Relief', 'Colour', 'Contrast'];
+
+// Animation sliders: [key, label, min, max, step, unit]
+const ANIM_SLIDERS = [
+  ['duration', 'Length', 1, 10, 0.5, ' s'],
+  ['travel', 'Swirl travel', -100, 100, 1, '%'],
+  ['sweep', 'Light sweep', -180, 180, 1, '°'],
+  ['rise', 'Light rise', -60, 60, 1, '°'],
+  ['shimmer', 'Shimmer', 0, 0.3, 0.005, ''],
+  ['shimColour', 'Shimmer colour', 0, 1, 0.01, ''],
+  ['shimSize', 'Shimmer size', 1, 6, 0.5, ' px'],
+];
+const ANIM_DEFAULT = { on: false, duration: 3, travel: 45, ending: 'into', curve: 'settle', morph: '',
+  sweep: 0, rise: 0, shimmer: 0, shimColour: 0.8, shimSize: 1 };
+const MOTIONS = {
+  'gentle': { travel: 20, ending: 'into', curve: 'settle', duration: 3 },
+  'come alive': { travel: 45, ending: 'into', curve: 'settle', duration: 3 },
+  'from calm': { travel: 100, ending: 'into', curve: 'smooth', duration: 4 },
+  'relax': { travel: -40, ending: 'into', curve: 'settle', duration: 3 },
+  'breathe': { travel: 30, ending: 'back', curve: 'smooth', duration: 3 },
+};
+const CURVES = { settle: x => 1 - (1 - x) ** 3, smooth: x => x * x * (3 - 2 * x), steady: x => x };
+
+let M, manifestUrl, shapeName, lookName, S, A = { ...ANIM_DEFAULT };
+let gl, floatOK = false;
+let progR, progP, progF, progW, uniR = {}, uniP = {}, uniF = {}, uniW = {};
+let texA, texB, flowTex = null, flowInfo = null, texGen = 0;
+let previewT = null, exportR = null, exportM = null, dispT = null, warpT = null;
+let lastPreviewKey = '', lastFullKey = '', lastWarpKey = '';
+let overlay = 'none', sharp = false, busy = false, exporting = false;
+let api = false, userLooks = {}, K = {}, polling = null, seenReady = 0;
+let u = 1, playing = false, playStart = 0;
+const inputs = {}, animInputs = {};
+const allLooks = () => ({ ...M.looks, ...userLooks });
+
+const status = t => { $('#status').textContent = t || ''; };
+const clone = o => JSON.parse(JSON.stringify(o));
+const shapeInfo = () => M.shapes.find(s => s.name === shapeName);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- persistence (per-browser convenience only) ----------
+function saveLocal() {
+  try { localStorage.setItem(STORE, JSON.stringify({ shape: shapeName, look: lookName, settings: S, anim: A })); } catch (e) {}
+}
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; }
+}
+function cleanAnim(a) {
+  const o = { ...ANIM_DEFAULT };
+  for (const k in ANIM_DEFAULT) if (a && k in a && typeof a[k] === typeof ANIM_DEFAULT[k]) o[k] = a[k];
+  if (!['into', 'back'].includes(o.ending)) o.ending = 'into';
+  if (!(o.curve in CURVES)) o.curve = 'settle';
+  return o;
+}
+
+// ---------- colour helpers ----------
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const rgbToHex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+function hslHex(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return rgbToHex([f(0), f(8), f(4)]);
+}
+function rampFromHue(h, sat) {
+  const L = [0.02, 0.12, 0.36, 0.68, 0.96], Sx = [0.35, 0.5, 0.45, 0.35, 0.18];
+  return L.map((l, i) => hslHex(h, Math.min(1, Sx[i] * sat), l));
+}
+
+// ---------- animation timing ----------
+// rem(u): how far the frame at u is from the still (1 = the start of the travel, 0 = the still).
+// Every animated thing scales with it, so the last frame is always exactly the still.
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function rem(uu) {
+  const c = CURVES[A.curve] || CURVES.settle;
+  uu = clamp01(uu);
+  return A.ending === 'back' ? 1 - c(Math.abs(1 - 2 * uu)) : 1 - c(uu);
+}
+const animReady = () => !!(floatOK && flowTex && flowInfo);
+const tauAt = uu => (A.on && animReady()) ? (A.travel / 100) * flowInfo.steps * rem(uu) : 0;
+const frameIndex = uu => Math.round(uu * A.duration * FPS);
+function lerpSettings(a, b, w) {
+  const out = {};
+  for (const k in a) {
+    const x = a[k], y = b[k];
+    if (typeof x === 'number' && typeof y === 'number') out[k] = x + (y - x) * w;
+    else if (typeof x === 'string' && typeof y === 'string' && x[0] === '#') {
+      const p = hexToRgb(x), q = hexToRgb(y); out[k] = rgbToHex(p.map((v, i) => v + (q[i] - v) * w));
+    } else if (Array.isArray(x) && Array.isArray(y)) {
+      out[k] = x.map((c, i) => { const p = hexToRgb(c), q = hexToRgb(y[i]); return rgbToHex(p.map((v, j) => v + (q[j] - v) * w)); });
+    } else out[k] = x;
+  }
+  return out;
+}
+// The look at a point of the clip: it starts from another look / moved light and arrives at yours
+function settingsAt(uu) {
+  if (!A.on) return S;
+  const w = rem(uu);
+  if (w <= 0) return S;
+  let out = S;
+  const from = A.morph && allLooks()[A.morph];
+  if (from) out = lerpSettings(S, { ...M.looks.reference, ...from }, w);
+  if (A.sweep || A.rise) out = { ...out, az: out.az + A.sweep * w, el: Math.max(2, Math.min(89, out.el + A.rise * w)) };
+  return out;
+}
+
+// ---------- WebGL ----------
+function initGL() {
+  const canvas = $('#view');
+  gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false });
+  if (!gl) throw new Error('This browser has no WebGL2.');
+  floatOK = !!gl.getExtension('EXT_color_buffer_float');
+  const sh = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const vs = sh(gl.VERTEX_SHADER, $('#vs').textContent);
+  const program = (fsId, uni) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, $(fsId).textContent));
+    gl.bindAttribLocation(p, 0, 'p');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(fsId + ': ' + gl.getProgramInfoLog(p));
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const name = gl.getActiveUniform(p, i).name.replace('[0]', '');
+      uni[name] = gl.getUniformLocation(p, name);
+    }
+    return p;
+  };
+  progR = program('#fs-relief', uniR);
+  progP = program('#fs-post', uniP);
+  progF = program('#fs-flow', uniF);
+  progW = program('#fs-warp', uniW);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // Texture units: 0, 1 shape maps (still or moved) | 2 frame for the last step | 3 scratch | 4 flow | 5 movement
+  gl.useProgram(progR); gl.uniform1i(uniR.uA, 0); gl.uniform1i(uniR.uB, 1);
+  gl.useProgram(progP); gl.uniform1i(uniP.uImg, 2);
+  gl.useProgram(progF); gl.uniform1i(uniF.uFlow, 4);
+  gl.useProgram(progW); gl.uniform1i(uniW.uA, 0); gl.uniform1i(uniW.uB, 1); gl.uniform1i(uniW.uDisp, 5);
+}
+
+function texParams() {
+  for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+                        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_2D, p, v);
+}
+
+async function loadTex(url, unit) {
+  const blob = await (await fetch(url)).blob();
+  let src;
+  try { src = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+  catch (e) { src = new Image(); src.src = URL.createObjectURL(blob); await src.decode(); }
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  texParams();
+  if (src.close) src.close();
+  return t;
+}
+
+// The swirl's flow: float32 (vx, vy) pairs written by relief.py
+async function loadFlow(fl) {
+  const r = await fetch(fl.url);
+  if (!r.ok) throw new Error('missing ' + fl.url);
+  const data = new Float32Array(await r.arrayBuffer());
+  if (data.length !== fl.w * fl.h * 2) throw new Error('the flow file has the wrong size');
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE4);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, fl.w, fl.h, 0, gl.RG, gl.FLOAT, data);
+  texParams();
+  return t;
+}
+
+// An offscreen image the GPU can draw into and read from
+function makeTarget(w, h, old, fmt) {
+  fmt = fmt || gl.RGBA8;
+  if (old && old.w === w && old.h === h && old.fmt === fmt) return old;
+  if (old) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex); }
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
+  texParams();
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { tex, fbo, w, h, fmt };
+}
+// Two map-sized images drawn in one pass: the moved a and b maps
+function makeWarp(w, h, old) {
+  if (old && old.w === w && old.h === h) return old;
+  if (old) { gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.a); gl.deleteTexture(old.b); }
+  const mk = () => {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    texParams();
+    return t;
+  };
+  const a = mk(), b = mk();
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, a, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, b, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { a, b, fbo, w, h };
+}
+
+// Move the shape's maps to moment tau (in swirl steps; 0 = the still). Returns true if moved maps are in use.
+function prepareMaps(tau) {
+  if (!animReady() || Math.abs(tau) < 1e-3) return false;
+  const key = texGen + '|' + tau.toFixed(4);
+  if (key === lastWarpKey && warpT) return true;
+  const info = shapeInfo();
+  dispT = makeTarget(flowInfo.w, flowInfo.h, dispT, gl.RG32F);
+  gl.useProgram(progF);
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, flowTex);
+  gl.uniform2i(uniF.uGrid, flowInfo.w, flowInfo.h);
+  gl.uniform1f(uniF.uStride, flowInfo.stride);
+  gl.uniform1f(uniF.uTau, tau);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dispT.fbo);
+  gl.viewport(0, 0, flowInfo.w, flowInfo.h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  warpT = makeWarp(info.cols, info.rows, warpT);
+  gl.useProgram(progW);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texB);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, dispT.tex);
+  gl.uniform2i(uniW.uDispSize, flowInfo.w, flowInfo.h);
+  gl.uniform1i(uniW.uRows, info.rows); gl.uniform1i(uniW.uCols, info.cols);
+  gl.uniform1f(uniW.uS, info.s); gl.uniform1f(uniW.uStride, flowInfo.stride);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, warpT.fbo);
+  gl.viewport(0, 0, info.cols, info.rows);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  lastWarpKey = key;
+  return true;
+}
+function bindMaps(moved) {
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moved ? warpT.a : texA);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, moved ? warpT.b : texB);
+}
+
+async function setShape(name) {
+  if (busy || exporting) return;
+  busy = true;
+  shapeName = name;
+  document.querySelectorAll('#shapes button').forEach(b => b.classList.toggle('on', b.dataset.k === name));
+  status('loading ' + name + '…');
+  try {
+    const info = shapeInfo();
+    const [a, b] = await Promise.all([loadTex(info.a, 0), loadTex(info.b, 1)]);
+    let f = null;
+    if (info.flow && floatOK) {
+      try { f = await loadFlow(info.flow); } catch (e) { status('no animation for this shape: ' + e.message); }
+    }
+    if (texA) gl.deleteTexture(texA);
+    if (texB) gl.deleteTexture(texB);
+    if (flowTex) gl.deleteTexture(flowTex);
+    texA = a; texB = b; flowTex = f; flowInfo = f ? info.flow : null; texGen++;
+    bindMaps(false);
+    if (!f || $('#status').textContent.startsWith('loading')) status('');
+  } catch (e) {
+    status('could not load ' + name + ': ' + e.message);
+  }
+  busy = false;
+  showQuality();
+  showAnimNote();
+  saveLocal();
+  requestRender();
+}
+
+function showQuality() {
+  const info = shapeInfo();
+  $('#quality').textContent = (info && info.s >= 2)
+    ? 'Full-quality shape. Saved PNGs are 1179 × 2556.'
+    : api ? 'Draft-quality shape (sharper version on its way if you just made it; or run: python3 relief.py --full). Saved PNGs are 1179 × 2556.'
+          : 'Draft-quality shape (the online demo). Saved PNGs are 1179 × 2556; run it on your computer for full quality.';
+}
+function showAnimNote() {
+  let t = '';
+  if (!floatOK) t = 'This browser can’t draw the swirl animation (no float render targets). Try Chrome or Safari.';
+  else if (shapeInfo() && !shapeInfo().flow) t = 'This shape has no flow file yet. In the project folder run: python3 relief.py --flows';
+  $('#anim-note').textContent = t;
+}
+
+function setReliefUniforms(w, h, n, st) {
+  const info = shapeInfo();
+  gl.useProgram(progR);
+  gl.uniform1i(uniR.uRows, info.rows); gl.uniform1i(uniR.uCols, info.cols); gl.uniform1i(uniR.uN, n);
+  gl.uniform1f(uniR.uS, info.s); gl.uniform1f(uniR.uHmax, info.hmax);
+  gl.uniform1f(uniR.uTilt, info.tilt); gl.uniform1f(uniR.uY0, info.y0);
+  gl.uniform2f(uniR.uOut, w, h);
+  const f = (u_, k) => gl.uniform1f(uniR[u_], st[k]);
+  f('uRelief', 'relief'); f('uAmbient', 'ambient'); f('uDiffuse', 'diffuse'); f('uWrap', 'wrap');
+  f('uSpec', 'spec'); f('uShine', 'shine'); f('uAO', 'ao'); f('uCliff', 'cliff'); f('uLift', 'lift');
+  f('uGround', 'ground'); f('uHueBias', 'hueBias'); f('uHueSharp', 'hueSharp'); f('uExposure', 'exposure');
+  f('uBlack', 'black'); f('uWhite', 'white'); f('uGamma', 'gamma'); f('uBottom', 'bottomDark');
+  const az = st.az * Math.PI / 180, el = st.el * Math.PI / 180;
+  const L = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+  let V = [0, 0.3, 0.95]; const vn = Math.hypot(...V); V = V.map(x => x / vn);
+  let Hh = L.map((x, i) => x + V[i]); const hn = Math.hypot(...Hh); Hh = Hh.map(x => x / hn);
+  gl.uniform3fv(uniR.uL, L); gl.uniform3fv(uniR.uH, Hh);
+  gl.uniform3fv(uniR.uHighlight, hexToRgb(st.highlight)); gl.uniform3fv(uniR.uGroundTint, hexToRgb(st.groundTint));
+  gl.uniform3fv(uniR.uRampA, st.rampA.flatMap(hexToRgb)); gl.uniform3fv(uniR.uRampB, st.rampB.flatMap(hexToRgb));
+}
+
+// The relief into a target. Big renders go in strips so no single GPU call runs long.
+async function drawRelief(target, n, st, strips) {
+  setReliefUniforms(target.w, target.h, n, st);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+  gl.viewport(0, 0, target.w, target.h);
+  if (strips <= 1) { gl.drawArrays(gl.TRIANGLES, 0, 3); return; }
+  gl.enable(gl.SCISSOR_TEST);
+  for (let i = 0; i < strips; i++) {
+    const y0 = Math.floor(i * target.h / strips), y1 = Math.floor((i + 1) * target.h / strips);
+    gl.scissor(0, y0, target.w, y1 - y0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+    await new Promise(r => setTimeout(r, 0));
+  }
+  gl.disable(gl.SCISSOR_TEST);
+}
+
+// Last step: shimmer (fades out as the clip reaches the still) into a target or the screen
+function drawPost(src, dstFbo, w, h, uu, scale) {
+  gl.useProgram(progP);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, src);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+  gl.viewport(0, 0, w, h);
+  gl.uniform1f(uniP.uShimmer, A.on ? A.shimmer * rem(uu) : 0);
+  gl.uniform1f(uniP.uShimColour, A.shimColour);
+  gl.uniform1f(uniP.uShimSize, A.shimSize);
+  gl.uniform1f(uniP.uFrame, frameIndex(uu) % 997);
+  gl.uniform1f(uniP.uScale, scale);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+let pending = false;
+function requestRender() {
+  if (pending || !texA) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; renderPreview(); });
+}
+function renderPreview() {
+  if (!texA || exporting) return;
+  const q = sharp ? 1 : 0.5;
+  const w = Math.round(M.screen.w * q), h = Math.round(M.screen.h * q);
+  const canvas = $('#view');
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  previewT = makeTarget(w, h, previewT);
+  const tau = tauAt(u);
+  const moved = prepareMaps(tau);
+  const st = settingsAt(u);
+  const key = `${texGen}|${w}|${moved ? tau.toFixed(4) : 0}|${JSON.stringify(st)}`;
+  if (key !== lastPreviewKey) { bindMaps(moved); drawRelief(previewT, 1, st, 1); lastPreviewKey = key; }
+  drawPost(previewT.tex, null, w, h, u, q);
+}
+
+// A full-size frame (1179 x 2556) at clip point uu, drawn into a 2D canvas. uu = 1 is the still.
+const frameCanvas = document.createElement('canvas');
+async function renderFrameFull(uu) {
+  const W = M.screen.w, H = M.screen.h;
+  const n = Math.max(2, Math.round(shapeInfo().cols / W));
+  exportR = makeTarget(W, H, exportR);
+  exportM = makeTarget(W, H, exportM);
+  const tau = tauAt(uu);
+  const moved = prepareMaps(tau);
+  const st = settingsAt(uu);
+  const key = `${texGen}|${moved ? tau.toFixed(4) : 0}|${JSON.stringify(st)}`;
+  if (key !== lastFullKey) { bindMaps(moved); await drawRelief(exportR, n, st, 24); lastFullKey = key; }
+  drawPost(exportR.tex, exportM.fbo, W, H, uu, 1);
+  const px = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  frameCanvas.width = W; frameCanvas.height = H;
+  const ctx = frameCanvas.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+  ctx.putImageData(img, 0, 0);
+  return frameCanvas;
+}
+const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+function download(href, name) {
+  const a = document.createElement('a');
+  a.href = href; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+const baseName = () => `relief-${shapeName.replace('marble-', '')}-${(lookName || 'custom').replace(/\s+/g, '-')}-${stamp()}`;
+
+async function withExport(fn) {
+  if (exporting) return;
+  exporting = true;
+  if (playing) togglePlay();
+  document.querySelectorAll('#save, #save-video').forEach(b => { b.disabled = true; });
+  try { await fn(); } catch (e) { status('export failed: ' + e.message); }
+  exporting = false;
+  document.querySelectorAll('#save, #save-video').forEach(b => { b.disabled = false; });
+  lastPreviewKey = ''; lastWarpKey = '';
+  requestRender();
+}
+async function savePNG() {
+  await withExport(async () => {
+    status('rendering…');
+    const c = await renderFrameFull(1);          // the still (also the clip's last frame)
+    const blob = await toBlob(c, 'image/png');
+    const name = baseName() + '.png';
+    const url = URL.createObjectURL(blob);
+    download(url, name);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    status('saved ' + name);
+  });
+}
+async function saveVideo() {
+  if (!api) { status('Saving videos needs the page running on your computer: python3 serve.py (see the README)'); return; }
+  if (!A.on) { A.on = true; applyAnim(); saveLocal(); }
+  await withExport(async () => {
+    const frames = Math.max(2, Math.round(A.duration * FPS) + 1);
+    const { id } = await (await fetch('/api/video/start', { method: 'POST' })).json();
+    const t0 = performance.now();
+    for (let f = 0; f < frames; f++) {
+      const c = await renderFrameFull(f / (frames - 1));
+      const blob = await toBlob(c, 'image/jpeg', 0.95);
+      const r = await fetch(`/api/video/${id}/frame/${f}`, { method: 'POST', body: blob });
+      if (!r.ok) throw new Error('the server refused frame ' + f);
+      const left = (performance.now() - t0) / (f + 1) * (frames - f - 1) / 1000;
+      status(`rendering frame ${f + 1} of ${frames} (about ${Math.ceil(left)} s left)`);
+    }
+    status('making the MP4…');
+    const name = baseName();
+    const r = await fetch(`/api/video/${id}/finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fps: FPS, name }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'could not make the video');
+    download(j.url, name + '.mp4');
+    status(`saved ${j.path} (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
+  });
+}
+
+// ---------- controls ----------
+function sliderPos(spec, v) {
+  const [, , min, max, , , log] = spec;
+  return log ? 1000 * Math.log(v / min) / Math.log(max / min) : v;
+}
+function sliderVal(spec, pos) {
+  const [, , min, max, , , log] = spec;
+  return log ? min * Math.pow(max / min, pos / 1000) : pos;
+}
+const fmt = (spec, v) => (spec[6] ? v.toFixed(0) : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) + (spec[0] === 'az' || spec[0] === 'el' ? '°' : '');
+
+function buildControls() {
+  const root = $('#controls');
+  for (const sec of SECTIONS) {
+    const d = document.createElement('details'); d.open = true;
+    d.innerHTML = `<summary>${sec}</summary>`;
+    for (const spec of SLIDERS.filter(s => s[5] === sec)) {
+      const [key, label, min, max, step, , log] = spec;
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `<label for="c-${key}">${label}</label>` +
+        `<input type="range" id="c-${key}" min="${log ? 0 : min}" max="${log ? 1000 : max}" step="${log ? 1 : step}">` +
+        `<output id="o-${key}"></output>`;
+      d.appendChild(row);
+      const inp = row.querySelector('input'), out = row.querySelector('output');
+      inp.addEventListener('input', () => {
+        S[key] = sliderVal(spec, +inp.value); out.textContent = fmt(spec, S[key]);
+        lookName = null; markLook(); saveLocal(); requestRender();
+      });
+      inputs[key] = v => { inp.value = sliderPos(spec, v); out.textContent = fmt(spec, v); };
+    }
+    if (sec === 'Colour') {
+      for (const which of ['A', 'B']) {
+        const r = document.createElement('div'); r.className = 'ramp';
+        r.innerHTML = `<span>${which}</span>` + [0, 1, 2, 3, 4].map(i => `<input type="color" data-i="${i}">`).join('');
+        d.appendChild(r);
+        const key = 'ramp' + which;
+        r.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
+          S[key][+inp.dataset.i] = inp.value; lookName = null; markLook(); saveLocal(); requestRender();
+        }));
+        inputs[key] = v => r.querySelectorAll('input').forEach((inp, i) => { inp.value = v[i]; });
+      }
+      const cap = document.createElement('div'); cap.className = 'ramp-caption';
+      cap.innerHTML = '<span>shadow</span><span>mid</span><span>peak</span>';
+      d.appendChild(cap);
+      const acts = document.createElement('div'); acts.className = 'chips';
+      acts.innerHTML = '<button id="shuffle">Shuffle colours</button><button id="swap">Swap A ↔ B</button><button id="same">Use A for both</button>';
+      d.appendChild(acts);
+    }
+    for (const [key, label] of COLOURS.filter(c => c[2] === sec)) {
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `<label>${label}</label><input type="color"><output></output>`;
+      d.appendChild(row);
+      const inp = row.querySelector('input');
+      inp.addEventListener('input', () => { S[key] = inp.value; lookName = null; markLook(); saveLocal(); requestRender(); });
+      inputs[key] = v => { inp.value = v; };
+    }
+    root.appendChild(d);
+  }
+  $('#shuffle').onclick = () => {
+    const h = Math.random() * 360, h2 = h + 40 + Math.random() * 140, sat = 0.5 + Math.random() * 1.2;
+    S.rampA = rampFromHue(h, sat); S.rampB = rampFromHue(h2 % 360, sat * (0.6 + Math.random() * 0.8));
+    S.highlight = hslHex((h + 180 * Math.random()) % 360, 0.25 * Math.random(), 0.95);
+    lookName = null; applySettings(); saveLocal();
+  };
+  $('#swap').onclick = () => { [S.rampA, S.rampB] = [S.rampB, S.rampA]; lookName = null; applySettings(); saveLocal(); };
+  $('#same').onclick = () => { S.rampB = S.rampA.slice(); lookName = null; applySettings(); saveLocal(); };
+}
+
+function buildAnimControls() {
+  const root = $('#anim-sliders');
+  for (const [key, label, min, max, step, unit] of ANIM_SLIDERS) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+    root.appendChild(row);
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    const show = v => { out.textContent = (step >= 1 ? (+v).toFixed(0) : (+v).toFixed(step < 0.01 ? 3 : 2)) + unit; };
+    inp.addEventListener('input', () => { A[key] = +inp.value; show(A[key]); showTime(); saveLocal(); requestRender(); });
+    animInputs[key] = v => { inp.value = v; show(v); };
+  }
+  $('#motions').innerHTML = Object.keys(MOTIONS).map(k => `<button data-k="${k}">${k}</button>`).join('');
+  $('#motions').onclick = e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    Object.assign(A, MOTIONS[k]); A.on = true; applyAnim(); saveLocal();
+    if (!playing) togglePlay(); else requestRender();
+  };
+  $('#anim-on').onclick = () => { A.on = !A.on; applyAnim(); saveLocal(); requestRender(); };
+  $('#anim-ending').onchange = e => { A.ending = e.target.value; saveLocal(); requestRender(); };
+  $('#anim-curve').onchange = e => { A.curve = e.target.value; saveLocal(); requestRender(); };
+  $('#anim-morph').onchange = e => { A.morph = e.target.value; saveLocal(); requestRender(); };
+}
+function refreshMorphOptions() {
+  const sel = $('#anim-morph');
+  sel.innerHTML = '<option value="">none</option>' +
+    Object.keys(allLooks()).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  sel.value = A.morph in allLooks() ? A.morph : '';
+}
+function applyAnim() {
+  for (const k in animInputs) animInputs[k](A[k]);
+  $('#anim-on').textContent = A.on ? 'Animation on' : 'Animation off';
+  $('#anim-on').classList.toggle('on', A.on);
+  $('#anim-ending').value = A.ending;
+  $('#anim-curve').value = A.curve;
+  refreshMorphOptions();
+  showAnimNote();
+  showTime();
+}
+function showTime() { $('#time').textContent = (u * A.duration).toFixed(2) + ' s'; }
+
+function applySettings() {
+  for (const k in inputs) if (k in S) inputs[k](S[k]);
+  markLook();
+  requestRender();
+}
+function markLook() {
+  document.querySelectorAll('#looks button, #mylooks button').forEach(b => b.classList.toggle('on', b.dataset.k === lookName));
+  $('#del-look').hidden = !(lookName && lookName in userLooks);
+}
+function setLook(name) {
+  const L = allLooks()[name];
+  if (!L) return;
+  lookName = name; S = { ...M.looks.reference, ...clone(L) }; applySettings(); saveLocal();
+}
+
+// ---------- playback: plays the clip, rests on the still for a moment, repeats ----------
+function tick() {
+  if (!playing) return;
+  const t = ((performance.now() - playStart) / 1000) % (A.duration + HOLD);
+  u = Math.min(1, t / A.duration);
+  $('#scrub').value = Math.round(u * 1000);
+  showTime();
+  renderPreview();
+  requestAnimationFrame(tick);
+}
+function togglePlay() {
+  if (exporting) return;
+  playing = !playing;
+  $('#play').textContent = playing ? '❚❚ Pause' : '▶ Play';
+  if (playing) {
+    if (!A.on) { A.on = true; applyAnim(); saveLocal(); }
+    if (u >= 1) u = 0;
+    playStart = performance.now() - u * A.duration * 1000;
+    requestAnimationFrame(tick);
+  } else requestRender();
+}
+
+// ---------- your saved looks: on the server when serve.py runs, else in this browser ----------
+async function loadUserLooks() {
+  if (api) {
+    try { userLooks = await (await fetch('/api/looks', { cache: 'no-store' })).json(); } catch (e) { userLooks = {}; }
+  } else {
+    try { userLooks = JSON.parse(localStorage.getItem('relief-user-looks') || '{}'); } catch (e) { userLooks = {}; }
+  }
+  renderLookChips();
+}
+async function saveUserLook(name) {
+  if (api) {
+    const r = await fetch('/api/looks', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, settings: S }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'could not save');
+  } else {
+    userLooks[name] = clone(S);
+    localStorage.setItem('relief-user-looks', JSON.stringify(userLooks));
+  }
+  await loadUserLooks();
+  lookName = name; markLook(); saveLocal();
+}
+async function deleteUserLook(name) {
+  if (api) await fetch('/api/looks/' + encodeURIComponent(name), { method: 'DELETE' });
+  else { delete userLooks[name]; try { localStorage.setItem('relief-user-looks', JSON.stringify(userLooks)); } catch (e) {} }
+  await loadUserLooks();
+  lookName = null; markLook(); saveLocal();
+}
+function renderLookChips() {
+  $('#looks').innerHTML = Object.keys(M.looks).map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join('');
+  $('#mylooks').innerHTML = Object.keys(userLooks).map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join('');
+  markLook();
+  refreshMorphOptions();
+}
+
+// ---------- shapes ----------
+function shapeLabel(e) {
+  const seed = e.seed ?? (e.name.match(/-s(\d+)/) || [])[1];
+  return 's' + seed + (/-s\d+-/.test(e.name) ? '*' : '');
+}
+function renderShapeChips() {
+  $('#shapes').innerHTML = M.shapes.map(e => {
+    const tip = e.knobs ? Object.entries(e.knobs).map(([k, v]) => `${k} ${v}`).join(', ') : '';
+    return `<button data-k="${esc(e.name)}" title="${esc(tip)}">${esc(shapeLabel(e))}</button>`;
+  }).join('');
+  document.querySelectorAll('#shapes button').forEach(b => b.classList.toggle('on', b.dataset.k === shapeName));
+}
+async function reloadManifest() {
+  const r = await fetch(manifestUrl, { cache: 'no-store' });
+  if (!r.ok) return;
+  const looks = M.looks;
+  M = await r.json();
+  if (!M.looks) M.looks = looks;
+  renderShapeChips();
+  renderLookChips();
+}
+
+// ---------- new shapes (needs serve.py) ----------
+function buildKnobs() {
+  const root = $('#knobs');
+  root.innerHTML = '';
+  for (const [key, spec] of Object.entries(M.knobs || {})) {
+    const step = key === 'eddies' ? 1 : (spec.max - spec.min) / 200;
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<label>${esc(spec.label)}</label><input type="range" min="${spec.min}" max="${spec.max}" step="${step}"><output></output>`;
+    root.appendChild(row);
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    const show = v => { out.textContent = key === 'eddies' ? String(Math.round(v)) : (+v).toFixed(v >= 10 ? 0 : 2); };
+    inp.addEventListener('input', () => { K[key] = +inp.value; show(K[key]); });
+    inputs['knob:' + key] = v => { inp.value = v; show(v); };
+  }
+}
+function setKnobs(k) {
+  for (const [key, spec] of Object.entries(M.knobs || {})) {
+    K[key] = (k && key in k) ? k[key] : spec.default;
+    inputs['knob:' + key](K[key]);
+  }
+}
+async function generate() {
+  const btn = $('#generate');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/shapes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ knobs: K }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'could not start');
+    $('#gen-status').textContent = `Making shape s${j.seed}: draft in about a minute…`;
+    startPolling();
+  } catch (e) {
+    $('#gen-status').textContent = e.message;
+    btn.disabled = false;
+  }
+}
+function startPolling() {
+  if (polling) return;
+  polling = setInterval(poll, 2000);
+}
+async function poll() {
+  let st;
+  try { st = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { return; }
+  const fresh = st.ready.slice(seenReady);
+  seenReady = st.ready.length;
+  if (fresh.length) await reloadManifest();
+  for (const r of fresh) {
+    if (r.quality === 'draft') await setShape(r.name);                     // jump to the new shape
+    else if (r.name === shapeName) await setShape(r.name);                // swap in the sharper maps
+  }
+  const label = st.name ? st.name.replace('marble-', '') : 'new shape';
+  if (st.busy) {
+    $('#gen-status').textContent = st.phase === 'full'
+      ? `${label}: draft ready; making the full-quality version (about 2 minutes)…`
+      : `Making ${label}: draft in about a minute…`;
+  } else {
+    clearInterval(polling); polling = null;
+    $('#generate').disabled = false;
+    $('#gen-status').textContent = st.error ? st.error : (st.name ? `${label} is ready at full quality.` : '');
+  }
+}
+
+// ---------- phone overlays ----------
+function drawOverlay() {
+  const svg = $('#overlay');
+  document.querySelectorAll('#ov-none,#ov-lock,#ov-home').forEach(b => b.classList.toggle('on', b.id === 'ov-' + overlay));
+  if (overlay === 'none') { svg.innerHTML = ''; return; }
+  const island = '<rect x="134" y="11" width="125" height="37" rx="18.5" fill="#000"/>';
+  if (overlay === 'lock') {
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    svg.innerHTML = island +
+      `<text x="196.5" y="86" text-anchor="middle" fill="#fff" fill-opacity=".9" font-size="18" font-weight="600" font-family="-apple-system, sans-serif">${date}</text>` +
+      `<text x="196.5" y="178" text-anchor="middle" fill="#fff" fill-opacity=".92" font-size="96" font-weight="700" font-family="-apple-system, sans-serif" letter-spacing="-2">${time}</text>` +
+      '<circle cx="66" cy="778" r="25" fill="#000" fill-opacity=".35" stroke="#fff" stroke-opacity=".2"/>' +
+      '<circle cx="327" cy="778" r="25" fill="#000" fill-opacity=".35" stroke="#fff" stroke-opacity=".2"/>' +
+      '<rect x="130" y="838" width="134" height="5" rx="2.5" fill="#fff" fill-opacity=".85"/>';
+  } else {
+    let icons = '';
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++)
+      icons += `<rect x="${27 + c * 89}" y="${72 + r * 104}" width="62" height="62" rx="15" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".35"/>`;
+    svg.innerHTML = island + icons +
+      '<rect x="12" y="750" width="369" height="88" rx="34" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".3"/>' +
+      [0, 1, 2, 3].map(c => `<rect x="${31 + c * 89}" y="763" width="62" height="62" rx="15" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".35"/>`).join('') +
+      '<rect x="130" y="838" width="134" height="5" rx="2.5" fill="#fff" fill-opacity=".85"/>';
+  }
+}
+
+// ---------- start ----------
+async function main() {
+  const tryJSON = async url => { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url); return r.json(); };
+  if (!params.has('draft')) { try { M = await tryJSON('manifest.json'); manifestUrl = 'manifest.json'; } catch (e) {} }
+  if (!M) { M = await tryJSON('manifest-draft.json'); manifestUrl = 'manifest-draft.json'; }
+  try { api = (await fetch('/api/status', { cache: 'no-store' })).ok; } catch (e) { api = false; }
+
+  initGL();
+  buildControls();
+  buildAnimControls();
+  buildKnobs();
+  setKnobs(null);
+  const fav = Object.fromEntries(M.favourites.map(f => [f.shape, f.look]));
+  renderShapeChips();
+  await loadUserLooks();
+  $('#shapes').onclick = e => { const k = e.target.dataset.k; if (k) setShape(k); };
+  $('#looks').onclick = e => { const k = e.target.dataset.k; if (k) setLook(k); };
+  $('#mylooks').onclick = e => { const k = e.target.dataset.k; if (k) setLook(k); };
+
+  if (api) {
+    $('#generate').onclick = generate;
+    $('#knobs-from').onclick = () => setKnobs((shapeInfo() || {}).knobs);
+    $('#knobs-reset').onclick = () => setKnobs(null);
+    const st = await (await fetch('/api/status', { cache: 'no-store' })).json();
+    seenReady = st.ready.length;
+    if (st.busy) { $('#generate').disabled = true; startPolling(); }
+  } else {
+    $('#gen').querySelectorAll('button, input').forEach(b => { b.disabled = true; });
+    $('#gen-status').textContent = 'Making new shapes needs the page running on your computer: python3 serve.py (see the README)';
+  }
+  $('#save-look').onclick = async () => {
+    const name = $('#look-name').value.trim();
+    if (!name) { status('type a name for this look first'); return; }
+    try { await saveUserLook(name); $('#look-name').value = ''; status('saved look “' + name + '”'); }
+    catch (e) { status(e.message); }
+  };
+  $('#del-look').onclick = () => { if (lookName && lookName in userLooks) deleteUserLook(lookName); };
+
+  const saved = loadLocal();
+  const first = M.favourites.find(f => M.shapes.some(s => s.name === f.shape) && M.looks[f.look])
+    || { shape: M.shapes[0].name, look: 'reference' };
+  if (saved && saved.anim) A = cleanAnim(saved.anim);
+  if (saved && saved.settings && M.shapes.some(s => s.name === saved.shape)) {
+    S = { ...M.looks.reference, ...saved.settings }; lookName = saved.look;
+    await setShape(saved.shape);
+  } else {
+    S = clone(M.looks[first.look]); lookName = first.look;
+    await setShape(first.shape);
+  }
+  applySettings();
+  applyAnim();
+
+  $('#save').onclick = savePNG;
+  $('#save-video').onclick = saveVideo;
+  $('#play').onclick = togglePlay;
+  $('#scrub').oninput = e => {
+    u = +e.target.value / 1000;
+    if (playing) playStart = performance.now() - u * A.duration * 1000;
+    showTime(); requestRender();
+  };
+  $('#copy').onclick = async () => {
+    const txt = JSON.stringify({ shape: shapeName, ...S, anim: A });
+    try { await navigator.clipboard.writeText(txt); status('settings copied'); }
+    catch (e) { $('#paste').value = txt; $('#paste').closest('details').open = true; status('copy blocked: settings are in the box below'); }
+  };
+  $('#apply').onclick = async () => {
+    try {
+      const o = JSON.parse($('#paste').value);
+      const { shape, anim, ...rest } = o;
+      S = { ...S, ...rest }; lookName = null; applySettings();
+      if (anim) { A = cleanAnim(anim); applyAnim(); }
+      saveLocal();
+      if (shape && shape !== shapeName && M.shapes.some(s => s.name === shape)) await setShape(shape);
+      status('settings applied');
+    } catch (e) { status('could not read those settings: ' + e.message); }
+  };
+  $('#reset').onclick = () => setLook(lookName || fav[shapeName] || 'reference');
+  for (const k of ['none', 'lock', 'home']) $('#ov-' + k).onclick = () => { overlay = k; drawOverlay(); };
+  $('#sharp').onclick = () => { sharp = !sharp; $('#sharp').classList.toggle('on', sharp); requestRender(); };
+  drawOverlay();
+}
+
+main().catch(e => {
+  $('#phone').innerHTML = `<div class="msg" style="padding:24px"><p>${esc(e.message)}</p>` +
+    '<p>Start the page with <code>cd ~/Projects/iphone_theme && python3 serve.py</code>, then go to <code>http://127.0.0.1:8765/</code>.</p></div>';
+  status('');
+});
+</script>
+</body>
+</html>

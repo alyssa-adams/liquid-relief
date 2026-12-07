@@ -1,0 +1,11 @@
+# made on your computer, not shared
+renders/
+playground/videos/
+playground/looks-user.json
+playground/manifest.json
+playground/maps/*-x2-*.png
+playground/maps/*.tmp
+playground/*.tmp
+__pycache__/
+.claude/
+.DS_Store
